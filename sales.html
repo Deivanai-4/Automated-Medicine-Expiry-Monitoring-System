@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Sales Management</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8fafc;
+            color: #334155;
+            min-height: 100vh;
+        }
+
+        /* --- MASTER NAV BAR --- */
+        .nav {
+            background: #040432;
+            backdrop-filter: blur(15px);
+            padding: 0 5%;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .logo-img {
+            height: 50px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav a {
+            text-decoration: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 14px;
+            color: #cbd5e1;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+        }
+
+        .nav a:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .nav a.active {
+            color: #60a5fa;
+            background: rgba(59, 130, 246, 0.1);
+        }
+
+        .notif-link {
+            position: relative;
+            font-size: 18px;
+        }
+
+        .badge-count {
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 10px;
+            font-weight: bold;
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            border: 2px solid #040432;
+        }
+
+        .logout-btn {
+            color: #f87171 !important;
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* --- CONTENT SECTION --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 5%;
+        }
+
+        .card {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            color: #1e293b;
+            font-weight: 800;
+            border-left: 4px solid #10b981;
+            padding-left: 15px;
+        }
+
+        .sales-form {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            align-items: end;
+        }
+
+        .sales-form div {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .btn-save {
+            background-color: #10b981;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .btn-save:hover { background-color: #059669; }
+
+        /* FILTER & HISTORY */
+        .filter-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .filter-form {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-filter {
+            padding: 10px 20px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .clear-btn {
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        /* TABLE */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 700px;
+        }
+
+        th {
+            background-color: #f8fafc;
+            padding: 16px;
+            text-align: left;
+            font-size: 13px;
+            color: #64748b;
+            text-transform: uppercase;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        td {
+            padding: 16px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 15px;
+        }
+
+        /* BADGES */
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .Sold { background: #dcfce7; color: #15803d; }
+        .Returned { background: #fef3c7; color: #b45309; }
+        .Damaged { background: #fee2e2; color: #b91c1c; }
+
+        /* --- MOBILE VIEW FIX --- */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            
+            .nav-links {
+                position: absolute;
+                top: 70px; 
+                left: 0; 
+                width: 100%;
+                background: #040432;
+                flex-direction: column;
+                padding: 10px 0;
+                display: none;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            }
+
+            .nav-links.active { display: flex; }
+            
+            /* Bell icon and links left side fix */
+            .nav a { 
+                width: fit-content; 
+                justify-content: flex-start; 
+                padding: 12px 25px; 
+                margin-left: 10px;
+            }
+
+            .notif-link {
+                width: fit-content !important;
+                margin-bottom: 5px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none; padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="Logo">
+    </a>
+
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard">Home</a>
+        <a href="/add">Add Medicine</a>
+        <a href="/all_medicines">All Medicines</a>
+        <a href="/sales" class="active">Sales</a>
+        <a href="/expired">Expired</a>
+        <a href="/prediction">Prediction</a>
+
+        <a href="/notifications" class="notif-link">
+            🔔
+            {% if notifications|length > 0 %}
+            <span class="badge-count">{{ notifications|length }}</span>
+            {% endif %}
+        </a>
+
+        <a href="/logout" class="logout-btn">Logout</a>
+    </div>
+
+    <div class="menu-toggle" onclick="toggleMenu()">☰</div>
+</nav>
+
+<div class="container">
+    <h2>New Sale Transaction</h2>
+    <div class="card">
+        <form action="/save-sales" method="POST" class="sales-form">
+            <div>
+                <label>Medicine Name</label>
+                <input type="text" name="medicine_name" required placeholder="e.g. Paracetamol">
+            </div>
+            <div>
+                <label>Batch No</label>
+                <input type="text" name="batch_no" required placeholder="BATCH123">
+            </div>
+            <div>
+                <label>Sales Date</label>
+                <input type="date" name="sales_date" required>
+            </div>
+            <div>
+                <label>Quantity</label>
+                <input type="number" name="quantity" min="1" required placeholder="0">
+            </div>
+            <div>
+                <label>Status</label>
+                <select name="status">
+                    <option value="Sold">Sold</option>
+                    <option value="Returned">Returned</option>
+                    <option value="Damaged">Damaged</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-save">Add Sale</button>
+        </form>
+    </div>
+
+    <div class="filter-section">
+        <h2>Sales History</h2>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <form method="GET" action="/sales" class="filter-form">
+                <input type="date" name="filter_date">
+                <button type="submit" class="btn-filter">Filter</button>
+            </form>
+            <form action="/clear-sales" method="POST">
+                <button type="submit" class="clear-btn" onclick="return confirm('Clear all sales history?')">
+                    Clear History
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Medicine Name</th>
+                        <th>Batch</th>
+                        <th>Sales Date</th>
+                        <th>Qty</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in sales %}
+                    <tr>
+                        <td><strong>{{ row.medicine_name }}</strong></td>
+                        <td>{{ row.batch_no }}</td>
+                        <td>{{ row.expiry_date }}</td>
+                        <td>{{ row.quantity }}</td>
+                        <td><span class="status-badge {{ row.status }}">{{ row.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleMenu() {
+        document.getElementById("navLinks").classList.toggle("active");
+    }
+</script>
+
+</body>
+</html>
