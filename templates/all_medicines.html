@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | All Medicines</title>
+    <meta name="description" content="View and manage your complete medicine inventory in MediTrack.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: rgba(99,102,241,0.12);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f0f2ff;
+            --card: #ffffff;
+            --nav: #0a0a2e;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(99,102,241,0.08);
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+        /* NAV */
+        .nav {
+            background: var(--nav);
+            padding: 0 5%; height: 68px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        .logo-img { height: 44px; }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav a {
+            text-decoration: none; padding: 8px 14px; border-radius: 10px;
+            font-weight: 500; font-size: 13.5px; color: #94a3b8; transition: all 0.25s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #a5b4fc; background: rgba(99,102,241,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: #ef4444; color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 9px; font-weight: 700;
+            position: absolute; top: -2px; right: -2px;
+            border: 2px solid var(--nav);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* PAGE */
+        .page-wrapper { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+
+        .page-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+        }
+        .page-header-left { display: flex; align-items: center; gap: 16px; }
+        .page-icon {
+            width: 52px; height: 52px; background: var(--primary-light);
+            border-radius: 14px; display: flex; align-items: center; justify-content: center;
+            color: var(--primary); font-size: 22px;
+        }
+        .page-header h1 { font-size: 26px; font-weight: 800; }
+        .page-header p { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+
+        /* Stats Bar */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: white;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(99,102,241,0.08);
+            display: flex; align-items: center; gap: 14px;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-icon {
+            width: 44px; height: 44px;
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; flex-shrink: 0;
+        }
+        .stat-icon.blue { background: rgba(99,102,241,0.12); color: var(--primary); }
+        .stat-icon.green { background: rgba(16,185,129,0.12); color: var(--success); }
+        .stat-icon.yellow { background: rgba(245,158,11,0.12); color: var(--warning); }
+        .stat-icon.red { background: rgba(239,68,68,0.12); color: var(--danger); }
+        .stat-info h4 { font-size: 22px; font-weight: 800; line-height: 1; }
+        .stat-info p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+
+        /* Table Card */
+        .table-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(99,102,241,0.08);
+            overflow: hidden;
+        }
+        .table-toolbar {
+            padding: 16px 24px;
+            display: flex; align-items: center; gap: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+        }
+        .search-bar {
+            display: flex; align-items: center; gap: 8px;
+            background: #f8fafc; border: 1.5px solid var(--border);
+            border-radius: 10px; padding: 8px 14px;
+            flex: 1; min-width: 200px; max-width: 340px;
+            transition: all 0.2s;
+        }
+        .search-bar:focus-within {
+            border-color: var(--primary); background: white;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
+        }
+        .search-bar i { color: var(--text-secondary); font-size: 13px; }
+        .search-bar input {
+            border: none; background: transparent; outline: none;
+            font-size: 13.5px; font-family: 'Inter',sans-serif;
+            color: var(--text-primary); width: 100%;
+        }
+
+        .filter-group { display: flex; gap: 8px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 7px 14px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: white; font-size: 12.5px; font-weight: 600;
+            font-family: 'Inter',sans-serif; cursor: pointer; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .filter-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .filter-btn.active-filter { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+        .filter-btn.f-safe.active-filter { border-color: var(--success); background: rgba(16,185,129,0.1); color: var(--success); }
+        .filter-btn.f-soon.active-filter { border-color: var(--warning); background: rgba(245,158,11,0.1); color: var(--warning); }
+        .filter-btn.f-expired.active-filter { border-color: var(--danger); background: rgba(239,68,68,0.1); color: var(--danger); }
+
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 820px; }
+        th {
+            background: #f8fafc; padding: 13px 18px;
+            text-align: left; font-size: 11.5px;
+            text-transform: uppercase; letter-spacing: 0.6px;
+            color: var(--text-secondary); font-weight: 700;
+            border-bottom: 1.5px solid var(--border);
+        }
+        th.sortable { cursor: pointer; user-select: none; }
+        th.sortable:hover { color: var(--primary); }
+        th.sortable i { margin-left: 4px; font-size: 10px; }
+        td {
+            padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px; color: #334155; transition: background 0.15s;
+        }
+        tr:hover td { background: #f8f9ff; }
+        tr:last-child td { border-bottom: none; }
+
+        .med-name { font-weight: 700; color: var(--text-primary); }
+        .batch-tag {
+            background: #f1f5f9; color: #475569;
+            padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 600;
+        }
+        .qty-cell { font-weight: 700; }
+        .qty-cell.low { color: var(--danger); }
+
+        .status-pill {
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 11.5px; font-weight: 700; display: inline-flex;
+            align-items: center; gap: 5px;
+        }
+        .safe { background: #dcfce7; color: #166534; }
+        .soon { background: #fef3c7; color: #92400e; }
+        .expired { background: #fee2e2; color: #991b1b; }
+
+        .table-footer {
+            padding: 14px 24px; border-top: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            color: var(--text-secondary); font-size: 13px;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) { .stats-bar { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: var(--nav); flex-direction: column;
+                padding: 12px 0; display: none;
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .stats-bar { grid-template-columns: repeat(2,1fr); }
+            .page-wrapper { padding: 20px 16px; }
+        }
+        @media (max-width: 480px) { .stats-bar { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines" class="active"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link">
+            <i class="fas fa-bell"></i>
+            {% if notifications|length > 0 %}<span class="badge">{{ notifications|length }}</span>{% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <div class="page-header">
+        <div class="page-header-left">
+            <div class="page-icon"><i class="fas fa-pills"></i></div>
+            <div>
+                <h1>Full Inventory</h1>
+                <p>Complete medicine stock overview</p>
+            </div>
+        </div>
+        <a href="/add" style="background:linear-gradient(135deg,#6366f1,#4f46e5);color:white;text-decoration:none;padding:10px 20px;border-radius:10px;font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(99,102,241,0.35);">
+            <i class="fas fa-plus"></i> Add Medicine
+        </a>
+    </div>
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        {% set total = medicines|length %}
+        {% set safe_count = medicines|selectattr('status_class','equalto','safe')|list|length %}
+        {% set soon_count = medicines|selectattr('status_class','equalto','soon')|list|length %}
+        {% set exp_count = medicines|selectattr('status_class','equalto','expired')|list|length %}
+        <div class="stat-card">
+            <div class="stat-icon blue"><i class="fas fa-database"></i></div>
+            <div class="stat-info"><h4>{{ total }}</h4><p>Total Medicines</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+            <div class="stat-info"><h4>{{ safe_count }}</h4><p>Safe Stock</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon yellow"><i class="fas fa-clock"></i></div>
+            <div class="stat-info"><h4>{{ soon_count }}</h4><p>Expiring Soon</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon red"><i class="fas fa-triangle-exclamation"></i></div>
+            <div class="stat-info"><h4>{{ exp_count }}</h4><p>Expired / Urgent</p></div>
+        </div>
+    </div>
+
+    <!-- Table Card -->
+    <div class="table-card">
+        <div class="table-toolbar">
+            <div class="search-bar">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Search medicine, batch..." oninput="filterTable()">
+            </div>
+            <div class="filter-group">
+                <button class="filter-btn active-filter" id="filterAll" onclick="applyFilter('all')">
+                    <i class="fas fa-list"></i> All
+                </button>
+                <button class="filter-btn f-safe" id="filterSafe" onclick="applyFilter('safe')">
+                    <i class="fas fa-circle" style="font-size:8px;color:#10b981;"></i> Safe
+                </button>
+                <button class="filter-btn f-soon" id="filterSoon" onclick="applyFilter('soon')">
+                    <i class="fas fa-circle" style="font-size:8px;color:#f59e0b;"></i> Soon
+                </button>
+                <button class="filter-btn f-expired" id="filterExpired" onclick="applyFilter('expired')">
+                    <i class="fas fa-circle" style="font-size:8px;color:#ef4444;"></i> Expired
+                </button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th class="sortable" onclick="sortTable(1)">Medicine Name <i class="fas fa-sort"></i></th>
+                        <th>Batch No</th>
+                        <th class="sortable" onclick="sortTable(3)">Entry Date <i class="fas fa-sort"></i></th>
+                        <th class="sortable" onclick="sortTable(4)">Expiry Date <i class="fas fa-sort"></i></th>
+                        <th class="sortable" onclick="sortTable(5)">Stock Level <i class="fas fa-sort"></i></th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    {% for m in medicines %}
+                    <tr data-status="{{ m.status_class }}">
+                        <td style="color:var(--text-secondary);font-size:12px;font-weight:600;">{{ loop.index }}</td>
+                        <td><span class="med-name">{{ m.medicine_name }}</span></td>
+                        <td><span class="batch-tag">{{ m.batch_no }}</span></td>
+                        <td>{{ m.entry_date if m.entry_date else '—' }}</td>
+                        <td style="font-weight:600;">{{ m.expiry_date }}</td>
+                        <td>
+                            <span class="qty-cell {% if m.quantity <= 5 %}low{% endif %}">
+                                {% if m.quantity <= 5 %}<i class="fas fa-triangle-exclamation" style="font-size:11px;"></i> {% endif %}
+                                {{ m.quantity }} units
+                            </span>
+                        </td>
+                        <td>
+                            <span class="status-pill {{ m.status_class }}">
+                                {% if m.status_class == 'safe' %}<i class="fas fa-check"></i>
+                                {% elif m.status_class == 'soon' %}<i class="fas fa-clock"></i>
+                                {% else %}<i class="fas fa-xmark"></i>{% endif %}
+                                {{ m.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="7" style="text-align:center;padding:48px;color:var(--text-secondary);">
+                        <div style="font-size:40px;margin-bottom:12px;opacity:0.4;">💊</div>
+                        <p>No medicines in inventory yet.</p>
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="table-footer">
+            <span id="rowCount">Showing {{ medicines|length }} records</span>
+            <span style="font-size:12px;color:#94a3b8;">Last updated: just now</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    let currentFilter = 'all';
+    let sortDir = {};
+
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+
+    function filterTable() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        applyFilter(currentFilter, q);
+    }
+
+    function applyFilter(status, searchQ) {
+        currentFilter = status;
+        const query = searchQ !== undefined ? searchQ : document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('#tableBody tr[data-status]');
+        let count = 0;
+
+        rows.forEach(row => {
+            const rowStatus = row.getAttribute('data-status');
+            const text = row.innerText.toLowerCase();
+            const matchStatus = status === 'all' || rowStatus === status;
+            const matchSearch = text.includes(query);
+            const visible = matchStatus && matchSearch;
+            row.style.display = visible ? '' : 'none';
+            if (visible) count++;
+        });
+
+        document.getElementById('rowCount').innerText = `Showing ${count} records`;
+
+        // Update filter buttons
+        document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active-filter'));
+        const map = { all: 'filterAll', safe: 'filterSafe', soon: 'filterSoon', expired: 'filterExpired' };
+        if (map[status]) document.getElementById(map[status]).classList.add('active-filter');
+    }
+
+    function sortTable(colIndex) {
+        const tbody = document.getElementById('tableBody');
+        const rows = Array.from(tbody.querySelectorAll('tr[data-status]'));
+        const dir = sortDir[colIndex] === 'asc' ? 'desc' : 'asc';
+        sortDir[colIndex] = dir;
+
+        rows.sort((a, b) => {
+            const aVal = a.cells[colIndex]?.innerText.trim() || '';
+            const bVal = b.cells[colIndex]?.innerText.trim() || '';
+            return dir === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+        });
+        rows.forEach(row => tbody.appendChild(row));
+    }
+</script>
+</body>
+</html>

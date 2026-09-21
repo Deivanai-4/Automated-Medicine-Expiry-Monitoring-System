@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Expired Medicines</title>
+    <meta name="description" content="View and dispose expired or critically expiring medicines in MediTrack.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: rgba(99,102,241,0.12);
+            --danger: #ef4444;
+            --danger-light: rgba(239,68,68,0.1);
+            --danger-mid: rgba(239,68,68,0.2);
+            --warning: #f59e0b;
+            --warning-light: rgba(245,158,11,0.1);
+            --success: #10b981;
+            --nav: #0a0a2e;
+            --bg: #fff5f5;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(239,68,68,0.08);
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Subtle danger tint on body */
+        body::before {
+            content: '';
+            position: fixed; inset: 0; z-index: -1;
+            background:
+                radial-gradient(ellipse at 10% 10%, rgba(239,68,68,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 90% 90%, rgba(245,158,11,0.05) 0%, transparent 60%),
+                #fff5f5;
+        }
+
+        /* ===== NAV ===== */
+        .nav {
+            background: var(--nav); padding: 0 5%; height: 68px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        .logo-img { height: 44px; }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav a {
+            text-decoration: none; padding: 8px 14px; border-radius: 10px;
+            font-weight: 500; font-size: 13.5px; color: #94a3b8;
+            transition: all 0.25s; display: flex; align-items: center; gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #fca5a5; background: rgba(239,68,68,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: var(--danger); color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 9px; font-weight: 700;
+            position: absolute; top: -2px; right: -2px;
+            border: 2px solid var(--nav); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* ===== PAGE ===== */
+        .page-wrapper { max-width: 1400px; margin: 0 auto; padding: 32px 24px; }
+
+        /* Alert Banner */
+        .alert-hero {
+            background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 50%, #b91c1c 100%);
+            border-radius: 20px; padding: 28px 36px;
+            margin-bottom: 28px; position: relative; overflow: hidden;
+            border: 1px solid rgba(239,68,68,0.3);
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 16px;
+        }
+        .alert-hero::before {
+            content: '';
+            position: absolute; right: -40px; top: -40px;
+            width: 200px; height: 200px;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+        }
+        .alert-hero::after {
+            content: '⚠️'; position: absolute;
+            right: 36px; top: 50%; transform: translateY(-50%);
+            font-size: 64px; opacity: 0.12;
+        }
+        .alert-left { display: flex; align-items: center; gap: 16px; }
+        .alert-icon {
+            width: 52px; height: 52px; background: rgba(255,255,255,0.15);
+            border-radius: 14px; display: flex; align-items: center;
+            justify-content: center; font-size: 24px;
+            animation: warn-pulse 1.5s ease-in-out infinite;
+        }
+        @keyframes warn-pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.7;transform:scale(0.95)} }
+        .alert-text h1 { font-size: 22px; font-weight: 800; color: white; margin-bottom: 4px; }
+        .alert-text p { font-size: 13.5px; color: rgba(255,255,255,0.7); }
+
+        .alert-count-group { display: flex; gap: 12px; }
+        .alert-count-pill {
+            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px; padding: 10px 18px; text-align: center; min-width: 90px;
+        }
+        .alert-count-pill .num { font-size: 24px; font-weight: 800; color: white; line-height: 1; }
+        .alert-count-pill .lbl { font-size: 11px; color: rgba(255,255,255,0.6); margin-top: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: white; border-radius: 14px; padding: 18px 20px;
+            box-shadow: var(--shadow); border: 1px solid rgba(239,68,68,0.08);
+            display: flex; align-items: center; gap: 14px; transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+        .si-red { background: rgba(239,68,68,0.12); color: var(--danger); }
+        .si-yellow { background: rgba(245,158,11,0.12); color: var(--warning); }
+        .si-green { background: rgba(16,185,129,0.12); color: var(--success); }
+        .stat-info h4 { font-size: 24px; font-weight: 800; line-height: 1; }
+        .stat-info p { font-size: 12px; color: var(--text-secondary); margin-top: 4px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+
+        /* Table Card */
+        .table-card {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(239,68,68,0.1);
+            overflow: hidden;
+        }
+        .table-toolbar {
+            padding: 16px 24px; display: flex; align-items: center;
+            justify-content: space-between; border-bottom: 1px solid #fee2e2;
+            flex-wrap: wrap; gap: 12px; background: #fef2f2;
+        }
+        .toolbar-left { display: flex; align-items: center; gap: 10px; }
+        .toolbar-title { font-size: 15px; font-weight: 700; color: #991b1b; display: flex; align-items: center; gap: 8px; }
+        .count-chip {
+            background: var(--danger); color: white;
+            padding: 3px 10px; border-radius: 20px;
+            font-size: 11.5px; font-weight: 700;
+        }
+        .search-bar {
+            display: flex; align-items: center; gap: 8px;
+            background: white; border: 1.5px solid #fecaca;
+            border-radius: 10px; padding: 7px 13px; min-width: 220px;
+            transition: all 0.2s;
+        }
+        .search-bar:focus-within {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 3px rgba(239,68,68,0.1);
+        }
+        .search-bar i { color: #f87171; font-size: 13px; }
+        .search-bar input {
+            border: none; background: transparent; outline: none;
+            font-size: 13.5px; font-family: 'Inter',sans-serif;
+            color: var(--text-primary); width: 100%;
+        }
+
+        /* Filter tabs */
+        .filter-tabs { display: flex; gap: 6px; }
+        .f-tab {
+            padding: 6px 14px; border-radius: 8px;
+            border: 1.5px solid #fecaca; background: white;
+            font-size: 12px; font-weight: 600; cursor: pointer;
+            font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 5px; color: var(--text-secondary);
+        }
+        .f-tab:hover { border-color: var(--danger); color: var(--danger); }
+        .f-tab.active { background: var(--danger-light); border-color: var(--danger); color: var(--danger); }
+        .f-tab.f-urgent.active { background: rgba(245,158,11,0.1); border-color: var(--warning); color: var(--warning); }
+
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th {
+            background: #fef2f2; padding: 13px 18px;
+            text-align: left; font-size: 11.5px; text-transform: uppercase;
+            letter-spacing: 0.6px; color: #991b1b; font-weight: 700;
+            border-bottom: 1.5px solid #fee2e2; cursor: pointer; user-select: none;
+        }
+        th:hover { color: var(--danger); }
+        th i { margin-left: 4px; font-size: 10px; }
+        td {
+            padding: 14px 18px; border-bottom: 1px solid #fff5f5;
+            font-size: 13.5px; color: #334155; transition: background 0.15s;
+        }
+        tr:hover td { background: #fff5f5; }
+        tr:last-child td { border-bottom: none; }
+
+        .med-name { font-weight: 700; color: var(--text-primary); }
+        .batch-tag {
+            background: #fef2f2; color: #991b1b;
+            padding: 3px 8px; border-radius: 6px;
+            font-size: 12px; font-weight: 600;
+        }
+
+        /* Status pill */
+        .status-pill {
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 11.5px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .pill-expired { background: #fee2e2; color: #991b1b; }
+        .pill-urgent { background: #fef3c7; color: #92400e; }
+
+        /* Days indicator */
+        .days-badge {
+            font-size: 12px; font-weight: 700; padding: 4px 10px;
+            border-radius: 8px; display: inline-block;
+        }
+        .days-neg { background: #fee2e2; color: #991b1b; }
+        .days-warn { background: #fef3c7; color: #92400e; }
+
+        /* Dispose btn */
+        .btn-dispose {
+            background: var(--danger-light); color: var(--danger);
+            border: 1.5px solid rgba(239,68,68,0.3);
+            padding: 7px 16px; border-radius: 8px; cursor: pointer;
+            font-weight: 700; font-size: 12px; font-family: 'Inter',sans-serif;
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .btn-dispose:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center; padding: 64px 24px;
+        }
+        .empty-icon { font-size: 56px; margin-bottom: 14px; opacity: 0.4; }
+        .empty-state h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; color: var(--success); }
+        .empty-state p { font-size: 14px; color: var(--text-secondary); }
+
+        /* Table footer */
+        .table-footer {
+            padding: 13px 24px; border-top: 1px solid #fee2e2;
+            background: #fef2f2;
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 13px; color: #991b1b; font-weight: 600; flex-wrap: wrap; gap: 8px;
+        }
+
+        /* Confirmation modal */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(4px); z-index: 9000;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box {
+            background: white; border-radius: 20px; padding: 32px;
+            max-width: 420px; width: 90%; text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        @keyframes popIn { from{transform:scale(0.85);opacity:0} to{transform:scale(1);opacity:1} }
+        .modal-icon { font-size: 48px; margin-bottom: 14px; }
+        .modal-box h3 { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+        .modal-box p { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; }
+        .modal-name { font-weight: 700; color: var(--danger); }
+        .modal-actions { display: flex; gap: 12px; }
+        .modal-cancel {
+            flex: 1; padding: 12px; border-radius: 10px;
+            border: 1.5px solid var(--border); background: white;
+            font-weight: 600; font-size: 14px; cursor: pointer;
+            font-family: 'Inter',sans-serif; transition: all 0.2s;
+        }
+        .modal-cancel:hover { background: #f8fafc; }
+        .modal-confirm {
+            flex: 1; padding: 12px; border-radius: 10px;
+            border: none; background: var(--danger); color: white;
+            font-weight: 700; font-size: 14px; cursor: pointer;
+            font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 7px;
+            box-shadow: 0 4px 14px rgba(239,68,68,0.35);
+        }
+        .modal-confirm:hover { background: #dc2626; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: var(--nav); flex-direction: column;
+                padding: 12px 0; display: none;
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .page-wrapper { padding: 20px 16px; }
+            .alert-hero { padding: 20px; }
+            .alert-hero::after { display: none; }
+            .stats-row { grid-template-columns: 1fr; }
+            .table-toolbar { flex-direction: column; align-items: flex-start; }
+            .search-bar { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired" class="active"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link">
+            <i class="fas fa-bell"></i>
+            {% if notifications|length > 0 %}<span class="badge">{{ notifications|length }}</span>{% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <!-- Alert Hero -->
+    {% set exp_count = medicines | selectattr('status','equalto','Expired') | list | length %}
+    {% set urgent_count = medicines | selectattr('status','equalto','Urgent') | list | length %}
+    <div class="alert-hero">
+        <div class="alert-left">
+            <div class="alert-icon"><i class="fas fa-triangle-exclamation" style="color:white;"></i></div>
+            <div class="alert-text">
+                <h1>Expired & Critical Medicines</h1>
+                <p>These medicines require immediate attention and safe disposal.</p>
+            </div>
+        </div>
+        <div class="alert-count-group">
+            <div class="alert-count-pill">
+                <div class="num">{{ exp_count }}</div>
+                <div class="lbl">Expired</div>
+            </div>
+            <div class="alert-count-pill">
+                <div class="num">{{ urgent_count }}</div>
+                <div class="lbl">Urgent</div>
+            </div>
+            <div class="alert-count-pill">
+                <div class="num">{{ medicines|length }}</div>
+                <div class="lbl">Total</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Row -->
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-icon si-red"><i class="fas fa-calendar-xmark"></i></div>
+            <div class="stat-info">
+                <h4>{{ exp_count }}</h4>
+                <p>Already Expired</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-yellow"><i class="fas fa-clock"></i></div>
+            <div class="stat-info">
+                <h4>{{ urgent_count }}</h4>
+                <p>Expiring Within 15 Days</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-green"><i class="fas fa-trash-can"></i></div>
+            <div class="stat-info">
+                <h4>{{ medicines|length }}</h4>
+                <p>Requiring Disposal</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-card">
+        <div class="table-toolbar">
+            <div class="toolbar-left">
+                <div class="toolbar-title">
+                    <i class="fas fa-circle-exclamation"></i> Critical Stock List
+                    <span class="count-chip" id="rowCountChip">{{ medicines|length }}</span>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <div class="filter-tabs">
+                    <button class="f-tab active" id="f-all" onclick="applyFilter('all')"><i class="fas fa-list"></i> All</button>
+                    <button class="f-tab f-expired" id="f-expired" onclick="applyFilter('expired')"><i class="fas fa-xmark"></i> Expired</button>
+                    <button class="f-tab f-urgent" id="f-urgent" onclick="applyFilter('urgent')"><i class="fas fa-clock"></i> Urgent</button>
+                </div>
+                <div class="search-bar">
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="text" id="searchInput" placeholder="Search medicines..." oninput="filterTable()">
+                </div>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th onclick="sortTable(0)"># <i class="fas fa-sort"></i></th>
+                        <th onclick="sortTable(1)">Medicine <i class="fas fa-sort"></i></th>
+                        <th>Batch No</th>
+                        <th onclick="sortTable(3)">Expiry Date <i class="fas fa-sort"></i></th>
+                        <th onclick="sortTable(4)">Days <i class="fas fa-sort"></i></th>
+                        <th>Quantity</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    {% for m in medicines %}
+                    <tr data-status="{{ 'urgent' if m.status == 'Urgent' else 'expired' }}">
+                        <td style="color:var(--text-secondary);font-size:12px;font-weight:600;">{{ loop.index }}</td>
+                        <td><span class="med-name">{{ m.medicine_name }}</span></td>
+                        <td><span class="batch-tag">{{ m.batch_no }}</span></td>
+                        <td style="font-weight:700;color:#991b1b;">{{ m.expiry_date }}</td>
+                        <td>
+                            {% if m.expiry_date %}
+                                {% set d = (m.expiry_date - now.date()).days %}
+                                <span class="days-badge {% if d < 0 %}days-neg{% else %}days-warn{% endif %}">
+                                    {% if d < 0 %}{{ (d * -1) }}d ago{% else %}{{ d }}d left{% endif %}
+                                </span>
+                            {% else %}—{% endif %}
+                        </td>
+                        <td style="font-weight:700;">{{ m.quantity }} units</td>
+                        <td>
+                            {% if m.status == 'Urgent' %}
+                                <span class="status-pill pill-urgent"><i class="fas fa-clock"></i> Urgent</span>
+                            {% else %}
+                                <span class="status-pill pill-expired"><i class="fas fa-xmark"></i> Expired</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-dispose"
+                                onclick="confirmDispose('{{ m.id }}', '{{ m.medicine_name }}')">
+                                <i class="fas fa-trash-can"></i> Dispose
+                            </button>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state">
+                                <div class="empty-icon">✅</div>
+                                <h3>All Clear!</h3>
+                                <p>No expired or critically expiring medicines found.</p>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if medicines %}
+        <div class="table-footer">
+            <span id="rowCountText">Showing {{ medicines|length }} critical medicines</span>
+            <span style="font-size:12px;">⚠️ Dispose expired medicines safely to avoid patient harm.</span>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Confirmation Modal -->
+<div class="modal-overlay" id="disposeModal">
+    <div class="modal-box">
+        <div class="modal-icon">🗑️</div>
+        <h3>Confirm Disposal</h3>
+        <p>Are you sure you want to permanently dispose of <span class="modal-name" id="modalMedName"></span>? This action cannot be undone.</p>
+        <div class="modal-actions">
+            <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+            <form id="disposeForm" method="POST" action="" style="flex:1;">
+                <button type="submit" class="modal-confirm" style="width:100%;">
+                    <i class="fas fa-trash-can"></i> Yes, Dispose
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentFilter = 'all';
+    let sortDirs = {};
+
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+
+    // Dispose modal
+    function confirmDispose(id, name) {
+        document.getElementById('modalMedName').innerText = '"' + name + '"';
+        document.getElementById('disposeForm').action = '/delete-medicine/' + id;
+        document.getElementById('disposeModal').classList.add('show');
+    }
+    function closeModal() {
+        document.getElementById('disposeModal').classList.remove('show');
+    }
+    // Close modal on overlay click
+    document.getElementById('disposeModal').addEventListener('click', function(e) {
+        if (e.target === this) closeModal();
+    });
+
+    // Filter by status
+    function applyFilter(type, searchQ) {
+        currentFilter = type;
+        const query = searchQ !== undefined ? searchQ : document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('#tableBody tr[data-status]');
+        let count = 0;
+
+        rows.forEach(row => {
+            const rowStatus = row.getAttribute('data-status');
+            const text = row.innerText.toLowerCase();
+            const matchStatus = type === 'all' || rowStatus === type;
+            const matchSearch = text.includes(query);
+            const show = matchStatus && matchSearch;
+            row.style.display = show ? '' : 'none';
+            if (show) count++;
+        });
+
+        document.getElementById('rowCountChip').innerText = count;
+        document.getElementById('rowCountText').innerText = `Showing ${count} critical medicines`;
+
+        document.querySelectorAll('.f-tab').forEach(t => t.classList.remove('active'));
+        const map = { all: 'f-all', expired: 'f-expired', urgent: 'f-urgent' };
+        if (map[type]) document.getElementById(map[type]).classList.add('active');
+    }
+
+    function filterTable() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        applyFilter(currentFilter, q);
+    }
+
+    // Sortable columns
+    function sortTable(col) {
+        const tbody = document.getElementById('tableBody');
+        const rows = Array.from(tbody.querySelectorAll('tr[data-status]'));
+        const dir = sortDirs[col] === 'asc' ? 'desc' : 'asc';
+        sortDirs[col] = dir;
+        rows.sort((a, b) => {
+            const av = a.cells[col]?.innerText.trim() || '';
+            const bv = b.cells[col]?.innerText.trim() || '';
+            return dir === 'asc' ? av.localeCompare(bv, undefined, {numeric:true}) : bv.localeCompare(av, undefined, {numeric:true});
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    }
+</script>
+</body>
+</html>

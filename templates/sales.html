@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Sales Management</title>
+    <meta name="description" content="Track and manage medicine sales in MediTrack.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: rgba(99,102,241,0.12);
+            --success: #10b981;
+            --success-light: rgba(16,185,129,0.12);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f0f2ff;
+            --nav: #0a0a2e;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(99,102,241,0.08);
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+        /* NAV */
+        .nav {
+            background: var(--nav); padding: 0 5%; height: 68px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        .logo-img { height: 44px; }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav a {
+            text-decoration: none; padding: 8px 14px; border-radius: 10px;
+            font-weight: 500; font-size: 13.5px; color: #94a3b8;
+            transition: all 0.25s; display: flex; align-items: center; gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #a5b4fc; background: rgba(99,102,241,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: #ef4444; color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 9px; font-weight: 700;
+            position: absolute; top: -2px; right: -2px;
+            border: 2px solid var(--nav); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* PAGE */
+        .page-wrapper { max-width: 1300px; margin: 0 auto; padding: 32px 24px; }
+
+        .page-header {
+            display: flex; align-items: center; gap: 16px; margin-bottom: 28px;
+        }
+        .page-icon {
+            width: 52px; height: 52px; background: var(--success-light);
+            border-radius: 14px; display: flex; align-items: center;
+            justify-content: center; color: var(--success); font-size: 22px;
+        }
+        .page-header h1 { font-size: 26px; font-weight: 800; }
+        .page-header p { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+
+        /* Summary Stats */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            gap: 16px; margin-bottom: 24px;
+        }
+        .stat-card {
+            background: white; border-radius: 14px; padding: 18px 20px;
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08);
+            display: flex; align-items: center; gap: 14px;
+            transition: transform 0.2s;
+        }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .si-green { background: var(--success-light); color: var(--success); }
+        .si-yellow { background: rgba(245,158,11,0.12); color: var(--warning); }
+        .si-red { background: rgba(239,68,68,0.12); color: var(--danger); }
+        .stat-info h4 { font-size: 22px; font-weight: 800; line-height: 1.1; }
+        .stat-info p { font-size: 12px; color: var(--text-secondary); margin-top: 3px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+
+        /* Form Card */
+        .form-card {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); padding: 28px 32px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(16,185,129,0.12);
+            position: relative; overflow: hidden;
+        }
+        .form-card::before {
+            content: ''; position: absolute;
+            top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--success), #34d399, var(--primary));
+        }
+        .form-title {
+            font-size: 16px; font-weight: 700; color: var(--text-primary);
+            margin-bottom: 22px; display: flex; align-items: center; gap: 8px;
+        }
+        .form-title i { color: var(--success); }
+
+        .sales-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+        }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label {
+            font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
+            margin-bottom: 7px; text-transform: uppercase; letter-spacing: 0.6px;
+        }
+        .input-group input,
+        .input-group select {
+            padding: 12px 14px; border: 1.5px solid var(--border);
+            border-radius: 10px; font-size: 14px;
+            font-family: 'Inter',sans-serif; color: var(--text-primary);
+            outline: none; transition: all 0.2s; background: #f8fafc;
+        }
+        .input-group input:focus,
+        .input-group select:focus {
+            border-color: var(--success); background: white;
+            box-shadow: 0 0 0 3px rgba(16,185,129,0.1);
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white; border: none; padding: 13px 28px;
+            border-radius: 10px; cursor: pointer; font-weight: 700;
+            font-size: 14px; font-family: 'Inter',sans-serif;
+            transition: all 0.25s; display: flex; align-items: center;
+            gap: 8px; box-shadow: 0 4px 14px rgba(16,185,129,0.35);
+            white-space: nowrap; align-self: flex-end; height: 46px;
+        }
+        .btn-save:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(16,185,129,0.45); }
+
+        /* History Section */
+        .section-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+        }
+        .section-title {
+            font-size: 18px; font-weight: 800; display: flex;
+            align-items: center; gap: 10px;
+        }
+        .section-title i { color: var(--primary); }
+
+        .toolbar {
+            display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+        }
+        .filter-form {
+            display: flex; gap: 8px; align-items: center;
+            background: white; border: 1.5px solid var(--border);
+            border-radius: 10px; padding: 6px 8px;
+        }
+        .filter-form input[type="date"] {
+            border: none; background: transparent; outline: none;
+            font-size: 13.5px; font-family: 'Inter',sans-serif;
+            color: var(--text-primary);
+        }
+        .btn-filter {
+            padding: 7px 16px; background: var(--primary); color: white;
+            border: none; border-radius: 8px; cursor: pointer;
+            font-weight: 700; font-size: 12.5px; font-family: 'Inter',sans-serif;
+            transition: all 0.2s;
+        }
+        .btn-filter:hover { background: var(--primary-dark); }
+
+        .btn-clear {
+            background: rgba(239,68,68,0.1); color: var(--danger);
+            border: 1.5px solid rgba(239,68,68,0.25); padding: 8px 16px;
+            border-radius: 10px; cursor: pointer; font-weight: 700;
+            font-size: 12.5px; font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-clear:hover { background: var(--danger); color: white; }
+
+        /* Table */
+        .table-card {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08); overflow: hidden;
+        }
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 680px; }
+        th {
+            background: #f8fafc; padding: 13px 18px;
+            text-align: left; font-size: 11.5px; text-transform: uppercase;
+            letter-spacing: 0.6px; color: var(--text-secondary); font-weight: 700;
+            border-bottom: 1.5px solid var(--border);
+        }
+        td {
+            padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px; color: #334155; transition: background 0.15s;
+        }
+        tr:hover td { background: #f8f9ff; }
+        tr:last-child td { border-bottom: none; }
+
+        .med-name { font-weight: 700; color: var(--text-primary); }
+        .batch-tag {
+            background: #f1f5f9; color: #475569;
+            padding: 3px 8px; border-radius: 6px;
+            font-size: 12px; font-weight: 600;
+        }
+        .status-badge {
+            padding: 5px 12px; border-radius: 20px;
+            font-size: 11.5px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .Sold { background: #dcfce7; color: #15803d; }
+        .Returned { background: #fef3c7; color: #b45309; }
+        .Damaged { background: #fee2e2; color: #b91c1c; }
+
+        .empty-cell {
+            text-align: center; padding: 48px;
+            color: var(--text-secondary);
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: var(--nav); flex-direction: column;
+                padding: 12px 0; display: none;
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .page-wrapper { padding: 20px 16px; }
+            .stats-row { grid-template-columns: 1fr; }
+            .form-card { padding: 20px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales" class="active"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link">
+            <i class="fas fa-bell"></i>
+            {% if notifications|length > 0 %}<span class="badge">{{ notifications|length }}</span>{% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <div class="page-header">
+        <div class="page-icon"><i class="fas fa-receipt"></i></div>
+        <div>
+            <h1>Sales Management</h1>
+            <p>Record and track all medicine transactions</p>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-row">
+        {% set sold_count = sales|selectattr('status','equalto','Sold')|list|length %}
+        {% set returned_count = sales|selectattr('status','equalto','Returned')|list|length %}
+        {% set damaged_count = sales|selectattr('status','equalto','Damaged')|list|length %}
+        <div class="stat-card">
+            <div class="stat-icon si-green"><i class="fas fa-circle-check"></i></div>
+            <div class="stat-info"><h4>{{ sold_count }}</h4><p>Sold</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-yellow"><i class="fas fa-rotate-left"></i></div>
+            <div class="stat-info"><h4>{{ returned_count }}</h4><p>Returned</p></div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon si-red"><i class="fas fa-circle-xmark"></i></div>
+            <div class="stat-info"><h4>{{ damaged_count }}</h4><p>Damaged</p></div>
+        </div>
+    </div>
+
+    <!-- New Sale Form -->
+    <div class="form-card">
+        <div class="form-title"><i class="fas fa-plus-circle"></i> New Sale Transaction</div>
+        <form action="/save-sales" method="POST">
+            <div class="sales-grid">
+                <div class="input-group">
+                    <label><i class="fas fa-pills" style="margin-right:4px;"></i>Medicine Name</label>
+                    <input type="text" name="medicine_name" required placeholder="e.g. Paracetamol" list="medList">
+                    <datalist id="medList">
+                        {% for row in sales %}
+                        <option value="{{ row.medicine_name }}">
+                        {% endfor %}
+                    </datalist>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-barcode" style="margin-right:4px;"></i>Batch No</label>
+                    <input type="text" name="batch_no" required placeholder="BATCH123">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-calendar-day" style="margin-right:4px;"></i>Sales Date</label>
+                    <input type="date" name="sales_date" required id="salesDate">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-hashtag" style="margin-right:4px;"></i>Quantity</label>
+                    <input type="number" name="quantity" min="1" required placeholder="0">
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-tag" style="margin-right:4px;"></i>Status</label>
+                    <select name="status">
+                        <option value="Sold">✅ Sold</option>
+                        <option value="Returned">🔄 Returned</option>
+                        <option value="Damaged">❌ Damaged</option>
+                    </select>
+                </div>
+                <div class="input-group" style="justify-content:flex-end;">
+                    <label style="visibility:hidden;">Action</label>
+                    <button type="submit" class="btn-save">
+                        <i class="fas fa-floppy-disk"></i> Record Sale
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- History -->
+    <div class="section-header">
+        <div class="section-title"><i class="fas fa-history"></i> Sales History</div>
+        <div class="toolbar">
+            <form method="GET" action="/sales" class="filter-form">
+                <i class="fas fa-calendar" style="color:var(--text-secondary);font-size:13px;"></i>
+                <input type="date" name="filter_date">
+                <button type="submit" class="btn-filter"><i class="fas fa-filter"></i> Filter</button>
+            </form>
+            <form action="/clear-sales" method="POST">
+                <button type="submit" class="btn-clear" onclick="return confirm('Clear all sales history? This cannot be undone.')">
+                    <i class="fas fa-trash-can"></i> Clear All
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Medicine</th>
+                        <th>Batch</th>
+                        <th>Sales Date</th>
+                        <th>Quantity</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in sales %}
+                    <tr>
+                        <td style="color:var(--text-secondary);font-size:12px;font-weight:600;">{{ loop.index }}</td>
+                        <td><span class="med-name">{{ row.medicine_name }}</span></td>
+                        <td><span class="batch-tag">{{ row.batch_no }}</span></td>
+                        <td style="font-weight:600;">{{ row.expiry_date }}</td>
+                        <td style="font-weight:700;">{{ row.quantity }}</td>
+                        <td>
+                            <span class="status-badge {{ row.status }}">
+                                {% if row.status == 'Sold' %}<i class="fas fa-check"></i>
+                                {% elif row.status == 'Returned' %}<i class="fas fa-rotate-left"></i>
+                                {% else %}<i class="fas fa-xmark"></i>{% endif %}
+                                {{ row.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="empty-cell">
+                        <div style="font-size:40px;margin-bottom:12px;opacity:0.35;">📊</div>
+                        <p>No sales records found. Add a sale transaction above.</p>
+                    </td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('salesDate').valueAsDate = new Date();
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+</script>
+</body>
+</html>

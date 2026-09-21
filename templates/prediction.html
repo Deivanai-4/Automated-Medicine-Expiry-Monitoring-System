@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Stock Demand Prediction</title>
+    <meta name="description" content="Analyze medicine stock movement and demand prediction in MediTrack.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: rgba(99,102,241,0.12);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --orange: #f97316;
+            --bg: #f0f2ff;
+            --nav: #0a0a2e;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(99,102,241,0.08);
+            --radius: 16px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text-primary); min-height: 100vh; }
+
+        /* NAV */
+        .nav {
+            background: var(--nav); padding: 0 5%; height: 68px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+        .logo-img { height: 44px; }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav a {
+            text-decoration: none; padding: 8px 14px; border-radius: 10px;
+            font-weight: 500; font-size: 13.5px; color: #94a3b8;
+            transition: all 0.25s; display: flex; align-items: center; gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #a5b4fc; background: rgba(99,102,241,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: var(--danger); color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 9px; font-weight: 700;
+            position: absolute; top: -2px; right: -2px;
+            border: 2px solid var(--nav); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* PAGE */
+        .page-wrapper { max-width: 1380px; margin: 0 auto; padding: 32px 24px; }
+
+        /* Hero header */
+        .page-hero {
+            background: linear-gradient(135deg, #1e1b4b 0%, #1e3a5f 100%);
+            border-radius: 20px; padding: 32px 36px;
+            margin-bottom: 28px; position: relative; overflow: hidden;
+            border: 1px solid rgba(99,102,241,0.2);
+        }
+        .page-hero::before {
+            content: ''; position: absolute; right: -60px; top: -60px;
+            width: 260px; height: 260px;
+            background: radial-gradient(circle, rgba(99,102,241,0.25) 0%, transparent 70%);
+        }
+        .page-hero::after {
+            content: '🧠'; position: absolute; right: 36px; top: 50%;
+            transform: translateY(-50%); font-size: 72px; opacity: 0.15;
+        }
+        .hero-top {
+            display: flex; align-items: flex-start; justify-content: space-between;
+            flex-wrap: wrap; gap: 20px;
+        }
+        .hero-text h1 {
+            font-size: 28px; font-weight: 800; color: white; margin-bottom: 6px;
+        }
+        .hero-text p { color: #94a3b8; font-size: 14px; }
+
+        /* Search Form */
+        .search-container {
+            display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px;
+        }
+        .search-wrap {
+            display: flex; background: rgba(255,255,255,0.08);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            border-radius: 12px; overflow: hidden;
+            flex: 1; min-width: 260px; max-width: 480px;
+            transition: all 0.25s;
+        }
+        .search-wrap:focus-within {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(99,102,241,0.6);
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+        }
+        .search-wrap input {
+            flex: 1; border: none; background: transparent; outline: none;
+            padding: 13px 18px; font-size: 14px; color: white;
+            font-family: 'Inter',sans-serif;
+        }
+        .search-wrap input::placeholder { color: rgba(255,255,255,0.4); }
+        .btn-search {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; border: none; padding: 13px 24px;
+            font-weight: 700; font-size: 14px; cursor: pointer;
+            font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 8px; white-space: nowrap;
+        }
+        .btn-search:hover { opacity: 0.9; }
+        .btn-reset {
+            background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7);
+            border: 1.5px solid rgba(255,255,255,0.15); padding: 13px 18px;
+            border-radius: 12px; font-weight: 600; font-size: 13.5px;
+            cursor: pointer; font-family: 'Inter',sans-serif;
+            transition: all 0.2s; display: flex; align-items: center; gap: 7px;
+        }
+        .btn-reset:hover { background: rgba(255,255,255,0.14); color: white; }
+
+        /* Summary Cards */
+        .summary-grid {
+            display: grid; grid-template-columns: repeat(4,1fr);
+            gap: 16px; margin-bottom: 24px;
+        }
+        .summary-card {
+            background: white; border-radius: 14px; padding: 20px;
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08);
+            transition: transform 0.2s; position: relative; overflow: hidden;
+        }
+        .summary-card:hover { transform: translateY(-3px); }
+        .summary-card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+        }
+        .summary-card.sc-total::before { background: var(--primary); }
+        .summary-card.sc-fast::before { background: var(--success); }
+        .summary-card.sc-moderate::before { background: var(--orange); }
+        .summary-card.sc-slow::before { background: var(--danger); }
+        .sc-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 18px; margin-bottom: 14px;
+        }
+        .sc-total .sc-icon { background: var(--primary-light); color: var(--primary); }
+        .sc-fast .sc-icon { background: rgba(16,185,129,0.12); color: var(--success); }
+        .sc-moderate .sc-icon { background: rgba(249,115,22,0.12); color: var(--orange); }
+        .sc-slow .sc-icon { background: rgba(239,68,68,0.12); color: var(--danger); }
+        .sc-num { font-size: 30px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+        .sc-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); }
+        .sc-trend { font-size: 11.5px; color: var(--text-secondary); margin-top: 8px; }
+
+        /* Chart Tabs */
+        .chart-section {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08);
+            margin-bottom: 24px; overflow: hidden;
+        }
+        .chart-header {
+            padding: 20px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .chart-title { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+        .chart-title i { color: var(--primary); }
+
+        .chart-type-tabs { display: flex; gap: 6px; }
+        .ct-btn {
+            padding: 6px 14px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: white; font-size: 12px; font-weight: 600;
+            cursor: pointer; font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .ct-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .ct-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+
+        .chart-body { padding: 24px; }
+        .chart-container { position: relative; height: 380px; width: 100%; }
+
+        /* Search Result Card */
+        .search-result {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08);
+            margin-bottom: 24px; overflow: hidden;
+        }
+        .sr-header {
+            padding: 18px 24px; border-bottom: 1px solid var(--border);
+            background: linear-gradient(135deg, #f8f9ff, #fff);
+        }
+        .sr-header h3 { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+        .sr-body {
+            padding: 24px;
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 20px;
+        }
+        .sr-stat { display: flex; flex-direction: column; gap: 4px; }
+        .sr-stat label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-secondary); }
+        .sr-stat .val { font-size: 18px; font-weight: 800; color: var(--text-primary); }
+
+        /* Badges */
+        .badge-fast { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; background: #dcfce7; color: #166534; }
+        .badge-moderate { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; background: #ffedd5; color: #9a3412; }
+        .badge-slow { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; background: #fee2e2; color: #991b1b; }
+
+        /* Empty State */
+        .empty-box {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08);
+            padding: 48px 24px; text-align: center; margin-bottom: 24px;
+            color: var(--text-secondary);
+        }
+        .empty-box .eicon { font-size: 48px; margin-bottom: 14px; opacity: 0.4; }
+        .empty-box p { font-size: 15px; font-weight: 500; }
+
+        /* Table */
+        .table-section {
+            background: white; border-radius: var(--radius);
+            box-shadow: var(--shadow); border: 1px solid rgba(99,102,241,0.08); overflow: hidden;
+        }
+        .table-section-header {
+            padding: 18px 24px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .table-section-header h3 { font-size: 16px; font-weight: 700; }
+        .search-table-bar {
+            display: flex; align-items: center; gap: 8px;
+            background: #f8fafc; border: 1.5px solid var(--border);
+            border-radius: 10px; padding: 7px 13px; min-width: 200px;
+            transition: all 0.2s;
+        }
+        .search-table-bar:focus-within {
+            border-color: var(--primary); background: white;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
+        }
+        .search-table-bar i { color: var(--text-secondary); font-size: 12px; }
+        .search-table-bar input {
+            border: none; background: transparent; outline: none;
+            font-size: 13px; font-family: 'Inter',sans-serif; width: 100%;
+        }
+
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        th {
+            background: #f8fafc; padding: 13px 18px;
+            text-align: left; font-size: 11.5px; text-transform: uppercase;
+            letter-spacing: 0.6px; color: var(--text-secondary); font-weight: 700;
+            border-bottom: 1.5px solid var(--border); cursor: pointer;
+            user-select: none;
+        }
+        th:hover { color: var(--primary); }
+        th i { margin-left: 4px; font-size: 10px; }
+        td {
+            padding: 14px 18px; border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px; color: #334155; transition: background 0.15s;
+        }
+        tr:hover td { background: #f8f9ff; }
+        tr:last-child td { border-bottom: none; }
+        .rank-cell { font-weight: 800; color: var(--text-secondary); font-size: 12px; }
+        .rank-cell.top3 { color: var(--primary); }
+        .med-cell { font-weight: 700; color: var(--text-primary); }
+        .sales-bar-wrap { display: flex; align-items: center; gap: 10px; }
+        .sales-bar {
+            flex: 1; height: 6px; background: #f1f5f9; border-radius: 99px;
+            overflow: hidden; min-width: 60px;
+        }
+        .sales-bar-fill {
+            height: 100%; border-radius: 99px;
+            transition: width 0.8s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .fill-fast { background: var(--success); }
+        .fill-moderate { background: var(--orange); }
+        .fill-slow { background: var(--danger); }
+        .rec-chip {
+            display: inline-flex; align-items: center; gap: 6px;
+            font-size: 12px; font-weight: 600;
+        }
+
+        /* Responsive */
+        @media (max-width: 1100px) { .summary-grid { grid-template-columns: repeat(2,1fr); } }
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: var(--nav); flex-direction: column;
+                padding: 12px 0; display: none;
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .page-wrapper { padding: 20px 16px; }
+            .page-hero { padding: 24px 20px; }
+            .page-hero::after { display: none; }
+            .chart-container { height: 280px; }
+            .summary-grid { grid-template-columns: repeat(2,1fr); }
+        }
+        @media (max-width: 480px) { .summary-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction" class="active"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link">
+            <i class="fas fa-bell"></i>
+            {% if notifications and notifications|length > 0 %}
+                <span class="badge">{{ notifications|length }}</span>
+            {% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <!-- Hero Header -->
+    <div class="page-hero">
+        <div class="hero-top">
+            <div class="hero-text">
+                <h1>📊 Medicine Movement Analysis</h1>
+                <p>Predict demand, classify stock movement, and optimize inventory with data-driven insights.</p>
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <form class="search-container" action="/prediction" method="GET" id="searchForm">
+            <div class="search-wrap">
+                <input type="text" name="search" id="searchInput" 
+                       placeholder="Search medicine name for detailed trend..."
+                       value="{{ search_query if search_query else '' }}"
+                       autocomplete="off" list="medSuggestions">
+                <datalist id="medSuggestions">
+                    {% for row in all_sales %}
+                    <option value="{{ row.medicine_name }}">
+                    {% endfor %}
+                </datalist>
+            </div>
+            <button type="submit" class="btn-search">
+                <i class="fas fa-magnifying-glass"></i> Analyze
+            </button>
+            {% if search_query %}
+            <a href="/prediction" class="btn-reset">
+                <i class="fas fa-xmark"></i> Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+        <div class="summary-card sc-total">
+            <div class="sc-icon"><i class="fas fa-database"></i></div>
+            <div class="sc-num">{{ total_medicines_analyzed }}</div>
+            <div class="sc-label">Medicines Analyzed</div>
+            <div class="sc-trend"><i class="fas fa-chart-line" style="color:var(--primary);font-size:10px;"></i> Total medicines with sales</div>
+        </div>
+        <div class="summary-card sc-fast">
+            <div class="sc-icon"><i class="fas fa-bolt"></i></div>
+            <div class="sc-num">{{ fast_moving }}</div>
+            <div class="sc-label">Fast Moving</div>
+            <div class="sc-trend"><i class="fas fa-arrow-trend-up" style="color:var(--success);font-size:10px;"></i> ≥50 units sold</div>
+        </div>
+        <div class="summary-card sc-moderate">
+            <div class="sc-icon"><i class="fas fa-gauge-high"></i></div>
+            <div class="sc-num">{{ moderate_moving }}</div>
+            <div class="sc-label">Moderate Moving</div>
+            <div class="sc-trend"><i class="fas fa-minus" style="color:var(--orange);font-size:10px;"></i> 20–49 units sold</div>
+        </div>
+        <div class="summary-card sc-slow">
+            <div class="sc-icon"><i class="fas fa-snail"></i></div>
+            <div class="sc-num">{{ slow_moving }}</div>
+            <div class="sc-label">Slow Moving</div>
+            <div class="sc-trend"><i class="fas fa-arrow-trend-down" style="color:var(--danger);font-size:10px;"></i> &lt;20 units sold</div>
+        </div>
+    </div>
+
+    <!-- Search Result Details -->
+    {% if search_query %}
+        {% if search_empty %}
+        <div class="empty-box">
+            <div class="eicon">🔍</div>
+            <p>No sales records found for <strong>"{{ search_query }}"</strong>. Try a different medicine name.</p>
+        </div>
+        {% else %}
+        <div class="search-result">
+            <div class="sr-header">
+                <h3><i class="fas fa-pill" style="color:var(--primary);margin-right:8px;"></i> Analysis: {{ searched_medicine_info.medicine_name }}</h3>
+            </div>
+            <div class="sr-body">
+                <div class="sr-stat">
+                    <label>Medicine</label>
+                    <div class="val">{{ searched_medicine_info.medicine_name }}</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Total Units Sold</label>
+                    <div class="val">{{ searched_medicine_info.total_sold }}</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Avg Sales / Day</label>
+                    <div class="val">{{ searched_medicine_info.avg_sales }}</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Sales Records</label>
+                    <div class="val">{{ searched_medicine_info.num_records }}</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Movement</label>
+                    <div>
+                        {% if searched_medicine_info.movement == 'Fast Moving' %}
+                            <span class="badge-fast"><i class="fas fa-bolt"></i> Fast Moving</span>
+                        {% elif searched_medicine_info.movement == 'Moderate Moving' %}
+                            <span class="badge-moderate"><i class="fas fa-gauge"></i> Moderate Moving</span>
+                        {% else %}
+                            <span class="badge-slow"><i class="fas fa-snail"></i> Slow Moving</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="sr-stat">
+                    <label>Recommendation</label>
+                    <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);margin-top:4px;">
+                        {% if searched_medicine_info.movement == 'Fast Moving' %}
+                            🟢 Maintain High Stock
+                        {% elif searched_medicine_info.movement == 'Moderate Moving' %}
+                            🟡 Monitor Regularly
+                        {% else %}
+                            🔴 Reduce Overstock
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% else %}
+        {% if top_moving_medicine %}
+        <div class="search-result">
+            <div class="sr-header">
+                <h3><i class="fas fa-trophy" style="color:#f59e0b;margin-right:8px;"></i> Top Moving Medicine</h3>
+            </div>
+            <div class="sr-body">
+                <div class="sr-stat">
+                    <label>Medicine</label>
+                    <div class="val">{{ top_moving_medicine.medicine_name }}</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Total Sold</label>
+                    <div class="val">{{ top_moving_medicine.total_sales }} units</div>
+                </div>
+                <div class="sr-stat">
+                    <label>Category</label>
+                    <div>
+                        {% if top_moving_medicine.movement == 'Fast Moving' %}
+                            <span class="badge-fast"><i class="fas fa-bolt"></i> Fast Moving</span>
+                        {% elif top_moving_medicine.movement == 'Moderate Moving' %}
+                            <span class="badge-moderate"><i class="fas fa-gauge"></i> Moderate Moving</span>
+                        {% else %}
+                            <span class="badge-slow"><i class="fas fa-snail"></i> Slow Moving</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="sr-stat">
+                    <label>Action</label>
+                    <div style="font-size:13.5px;font-weight:600;color:var(--text-primary);margin-top:4px;">
+                        <a href="/prediction?search={{ top_moving_medicine.medicine_name }}" 
+                           style="color:var(--primary);text-decoration:none;display:flex;align-items:center;gap:5px;font-size:13px;">
+                            <i class="fas fa-arrow-right"></i> View full trend
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    {% endif %}
+
+    <!-- Chart -->
+    {% if not search_empty %}
+    <div class="chart-section">
+        <div class="chart-header">
+            <div class="chart-title">
+                <i class="fas fa-chart-area"></i>
+                <span id="chartTitle">
+                    {% if search_query %}
+                        Sales Trend — {{ searched_medicine_info.medicine_name if searched_medicine_info else search_query }}
+                    {% else %}
+                        Medicine Sales Movement Overview
+                    {% endif %}
+                </span>
+            </div>
+            {% if not search_query %}
+            <div class="chart-type-tabs">
+                <button class="ct-btn active" id="btnBar" onclick="switchChart('bar')">
+                    <i class="fas fa-chart-bar"></i> Bar
+                </button>
+                <button class="ct-btn" id="btnPie" onclick="switchChart('doughnut')">
+                    <i class="fas fa-circle-half-stroke"></i> Donut
+                </button>
+            </div>
+            {% endif %}
+        </div>
+        <div class="chart-body">
+            <div class="chart-container">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Full Table -->
+    {% if all_sales %}
+    <div class="table-section">
+        <div class="table-section-header">
+            <h3><i class="fas fa-table" style="color:var(--primary);margin-right:8px;"></i> Medicine Movement Table</h3>
+            <div class="search-table-bar">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="text" id="tableSearch" placeholder="Filter medicines..." oninput="filterMovTable()">
+            </div>
+        </div>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th onclick="sortMovTable(1)">Medicine <i class="fas fa-sort"></i></th>
+                        <th onclick="sortMovTable(2)">Total Sold <i class="fas fa-sort"></i></th>
+                        <th>Movement</th>
+                        <th>Progress</th>
+                        <th>Recommendation</th>
+                        <th>Detail</th>
+                    </tr>
+                </thead>
+                <tbody id="movTableBody">
+                    {% for row in all_sales %}
+                    {% set maxSales = all_sales[0].total_sales if all_sales else 1 %}
+                    {% set pct = ((row.total_sales / maxSales) * 100) | int %}
+                    <tr data-name="{{ row.medicine_name.lower() }}">
+                        <td class="rank-cell {% if loop.index <= 3 %}top3{% endif %}">
+                            {% if loop.index == 1 %}🥇
+                            {% elif loop.index == 2 %}🥈
+                            {% elif loop.index == 3 %}🥉
+                            {% else %}#{{ loop.index }}{% endif %}
+                        </td>
+                        <td class="med-cell">{{ row.medicine_name }}</td>
+                        <td style="font-weight:700;">{{ row.total_sales }}</td>
+                        <td>
+                            {% if row.movement == 'Fast Moving' %}
+                                <span class="badge-fast"><i class="fas fa-bolt"></i> Fast</span>
+                            {% elif row.movement == 'Moderate Moving' %}
+                                <span class="badge-moderate"><i class="fas fa-gauge"></i> Moderate</span>
+                            {% else %}
+                                <span class="badge-slow"><i class="fas fa-snail"></i> Slow</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="sales-bar-wrap">
+                                <div class="sales-bar">
+                                    <div class="sales-bar-fill {% if row.movement == 'Fast Moving' %}fill-fast{% elif row.movement == 'Moderate Moving' %}fill-moderate{% else %}fill-slow{% endif %}"
+                                         style="width:{{ pct }}%;"></div>
+                                </div>
+                                <span style="font-size:12px;font-weight:700;color:var(--text-secondary);min-width:32px;">{{ pct }}%</span>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="rec-chip">
+                                {% if row.movement == 'Fast Moving' %}
+                                    <span style="color:var(--success);">●</span> Maintain High Stock
+                                {% elif row.movement == 'Moderate Moving' %}
+                                    <span style="color:var(--orange);">●</span> Monitor Regularly
+                                {% else %}
+                                    <span style="color:var(--danger);">●</span> Reduce Overstock
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="/prediction?search={{ row.medicine_name }}"
+                               style="color:var(--primary);text-decoration:none;font-size:12px;font-weight:700;display:flex;align-items:center;gap:4px;">
+                                <i class="fas fa-arrow-up-right-from-square"></i> Trend
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    // --- Chart Data from Server ---
+    const labels = JSON.parse('{{ med_names | safe }}' || '[]');
+    const values = JSON.parse('{{ med_sales | safe }}' || '[]');
+    const barColors = JSON.parse('{{ bar_colors | safe }}' || '[]');
+    const isSearch = {{ 'true' if search_query else 'false' }};
+
+    let currentChart = null;
+
+    function buildChart(type) {
+        const canvas = document.getElementById('mainChart');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        if (currentChart) currentChart.destroy();
+
+        let datasetConfig = {};
+        let optionConfig = {};
+
+        if (isSearch) {
+            // Line chart for searched medicine
+            datasetConfig = {
+                label: 'Quantity Sold',
+                data: values,
+                backgroundColor: 'rgba(99,102,241,0.08)',
+                borderColor: '#6366f1',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                pointBackgroundColor: '#6366f1',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2,
+                pointRadius: 5,
+                pointHoverRadius: 8
+            };
+            optionConfig = {
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e1b4b', padding: 14,
+                        titleColor: '#a5b4fc', bodyColor: '#e2e8f0',
+                        cornerRadius: 10,
+                        callbacks: { label: ctx => ` ${ctx.parsed.y} units sold` }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: '#f1f5f9' },
+                        title: { display: true, text: 'Units Sold', font: { weight: '600', size: 12 }, color: '#64748b' }
+                    },
+                    x: {
+                        grid: { display: false },
+                        title: { display: true, text: 'Sales Date', font: { weight: '600', size: 12 }, color: '#64748b' }
+                    }
+                }
+            };
+
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: { labels, datasets: [datasetConfig] },
+                options: { responsive: true, maintainAspectRatio: false, animation: { duration: 800 }, ...optionConfig }
+            });
+
+        } else if (type === 'doughnut') {
+            const pieColors = ['#6366f1','#10b981','#f97316','#ef4444','#f59e0b','#3b82f6','#8b5cf6','#06b6d4'];
+
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: pieColors.slice(0, labels.length),
+                        borderWidth: 3,
+                        borderColor: '#fff',
+                        hoverOffset: 12
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { animateRotate: true, duration: 900 },
+                    cutout: '65%',
+                    plugins: {
+                        legend: { position: 'right', labels: { font: { size: 12, family: 'Inter' }, usePointStyle: true, padding: 16 } },
+                        tooltip: {
+                            backgroundColor: '#1e1b4b', padding: 14,
+                            titleColor: '#a5b4fc', bodyColor: '#e2e8f0',
+                            cornerRadius: 10,
+                            callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed} units` }
+                        }
+                    }
+                }
+            });
+
+        } else {
+            // Bar chart overview
+            currentChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Total Sold',
+                        data: values,
+                        backgroundColor: barColors.map(c => c + '22'),
+                        borderColor: barColors,
+                        borderWidth: 2,
+                        borderRadius: 8,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    animation: { duration: 700 },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1e1b4b', padding: 14,
+                            titleColor: '#a5b4fc', bodyColor: '#e2e8f0',
+                            cornerRadius: 10,
+                            callbacks: { label: ctx => ` ${ctx.parsed.y} units sold` }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true, grid: { color: '#f1f5f9' },
+                            title: { display: true, text: 'Total Units Sold', font: { weight: '600', size: 12 }, color: '#64748b' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            title: { display: true, text: 'Medicine Name', font: { weight: '600', size: 12 }, color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function switchChart(type) {
+        buildChart(type);
+        document.querySelectorAll('.ct-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(type === 'bar' ? 'btnBar' : 'btnPie').classList.add('active');
+    }
+
+    // Init
+    buildChart('bar');
+
+    // Table Filter
+    function filterMovTable() {
+        const q = document.getElementById('tableSearch').value.toLowerCase();
+        document.querySelectorAll('#movTableBody tr').forEach(row => {
+            row.style.display = row.dataset.name.includes(q) ? '' : 'none';
+        });
+    }
+
+    // Table Sort
+    let sortDirs = {};
+    function sortMovTable(col) {
+        const tbody = document.getElementById('movTableBody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+        const dir = sortDirs[col] === 'asc' ? 'desc' : 'asc';
+        sortDirs[col] = dir;
+        rows.sort((a, b) => {
+            const av = a.cells[col]?.innerText.trim() || '';
+            const bv = b.cells[col]?.innerText.trim() || '';
+            if (!isNaN(av) && !isNaN(bv)) {
+                return dir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av);
+            }
+            return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        });
+        rows.forEach(r => tbody.appendChild(r));
+    }
+
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+</script>
+</body>
+</html>

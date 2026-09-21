@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Add Medicine</title>
+    <meta name="description" content="Add and manage medicines in your MediTrack inventory system.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: rgba(99,102,241,0.12);
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f0f2ff;
+            --card: #ffffff;
+            --nav: #0a0a2e;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 24px rgba(99,102,241,0.08);
+            --radius: 16px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* ===== NAV ===== */
+        .nav {
+            background: var(--nav);
+            padding: 0 5%;
+            height: 68px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+        }
+
+        .logo-img { height: 44px; width: auto; }
+
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+
+        .nav a {
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-weight: 500;
+            font-size: 13.5px;
+            color: #94a3b8;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #a5b4fc; background: rgba(99,102,241,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: #ef4444;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 6px;
+            font-size: 9px;
+            font-weight: 700;
+            position: absolute;
+            top: -2px; right: -2px;
+            border: 2px solid var(--nav);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+        }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* ===== PAGE ===== */
+        .page-wrapper { max-width: 1300px; margin: 0 auto; padding: 32px 24px; }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .page-icon {
+            width: 52px; height: 52px;
+            background: var(--primary-light);
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--primary);
+            font-size: 22px;
+        }
+        .page-header h1 { font-size: 26px; font-weight: 800; color: var(--text-primary); }
+        .page-header p { font-size: 14px; color: var(--text-secondary); margin-top: 2px; }
+
+        /* ===== FORM CARD ===== */
+        .form-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 28px 32px;
+            margin-bottom: 28px;
+            border: 1px solid rgba(99,102,241,0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        .form-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), #8b5cf6, var(--success));
+        }
+
+        .form-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 22px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .form-title i { color: var(--primary); }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+        }
+
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 7px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .input-group input {
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+            outline: none;
+            transition: all 0.2s;
+            background: #f8fafc;
+        }
+        .input-group input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.1);
+        }
+        .input-group input::placeholder { color: #b0bec5; }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 22px;
+            grid-column: 1 / -1;
+        }
+
+        .btn-primary {
+            flex: 1;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            padding: 13px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.25s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 14px rgba(99,102,241,0.35);
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99,102,241,0.45);
+        }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-secondary {
+            background: white;
+            color: var(--text-secondary);
+            border: 1.5px solid var(--border);
+            padding: 13px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover { background: #f8fafc; color: var(--text-primary); }
+
+        /* ===== TABLE CARD ===== */
+        .table-card {
+            background: white;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            border: 1px solid rgba(99,102,241,0.08);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 20px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .table-header h3 { font-size: 16px; font-weight: 700; }
+        .table-header .count-badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 14px;
+            min-width: 220px;
+            transition: all 0.2s;
+        }
+        .search-bar:focus-within {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(99,102,241,0.08);
+        }
+        .search-bar i { color: var(--text-secondary); font-size: 13px; }
+        .search-bar input {
+            border: none;
+            background: transparent;
+            outline: none;
+            font-size: 13.5px;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-primary);
+            width: 100%;
+        }
+
+        .table-container { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; min-width: 780px; }
+        th {
+            background: #f8fafc;
+            padding: 13px 18px;
+            text-align: left;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-secondary);
+            font-weight: 700;
+            border-bottom: 1.5px solid var(--border);
+        }
+        td {
+            padding: 14px 18px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13.5px;
+            color: #334155;
+            transition: background 0.15s;
+        }
+        tr:hover td { background: #f8f9ff; }
+        tr:last-child td { border-bottom: none; }
+
+        .med-name { font-weight: 700; color: var(--text-primary); }
+        .batch-tag {
+            background: #f1f5f9;
+            color: #475569;
+            padding: 3px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .qty-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-weight: 600;
+        }
+        .qty-pill.low { color: var(--danger); }
+        .qty-pill.ok { color: var(--success); }
+
+        .action-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .btn-edit {
+            background: rgba(99,102,241,0.1);
+            color: var(--primary);
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-edit:hover { background: var(--primary); color: white; }
+
+        .btn-del {
+            background: rgba(239,68,68,0.1);
+            color: var(--danger);
+            padding: 6px 14px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .btn-del:hover { background: var(--danger); color: white; }
+
+        .empty-row td {
+            text-align: center;
+            padding: 48px;
+            color: var(--text-secondary);
+        }
+        .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: 0.4; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 28px; right: 28px;
+            background: var(--success);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 24px rgba(16,185,129,0.35);
+            transform: translateY(80px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            z-index: 9999;
+        }
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        /* Edit Mode Banner */
+        .edit-banner {
+            background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(139,92,246,0.1));
+            border: 1.5px solid rgba(99,102,241,0.25);
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 18px;
+            display: none;
+            align-items: center;
+            gap: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--primary);
+        }
+        .edit-banner.show { display: flex; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: var(--nav); flex-direction: column;
+                padding: 12px 0; display: none;
+                border-bottom: 1px solid rgba(255,255,255,0.08);
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .page-wrapper { padding: 20px 16px; }
+            .form-card { padding: 20px 16px; }
+            .table-header { flex-direction: column; align-items: flex-start; }
+            .search-bar { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack Logo">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add" class="active"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link">
+            <i class="fas fa-bell"></i>
+            {% if notifications|length > 0 %}
+            <span class="badge">{{ notifications|length }}</span>
+            {% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <div class="page-header">
+        <div class="page-icon"><i class="fas fa-capsules"></i></div>
+        <div>
+            <h1>Medicine Inventory</h1>
+            <p>Add, edit & manage your medicine stock</p>
+        </div>
+    </div>
+
+    <!-- Form Card -->
+    <div class="form-card">
+        <div class="edit-banner" id="editBanner">
+            <i class="fas fa-pen-to-square"></i>
+            Editing medicine record — make changes and click Update.
+            <button onclick="cancelEdit()" style="margin-left:auto;background:none;border:none;cursor:pointer;color:var(--primary);font-weight:700;font-size:13px;">Cancel</button>
+        </div>
+
+        <div class="form-title"><i class="fas fa-plus"></i> <span id="formTitle">Add New Medicine</span></div>
+
+        <form id="medForm" method="POST" action="/add">
+            <input type="hidden" name="id" id="med_id">
+            <div class="form-grid">
+                <div class="input-group">
+                    <label><i class="fas fa-pills" style="margin-right:4px;"></i>Medicine Name</label>
+                    <input type="text" name="medicine_name" id="medicine_name" placeholder="e.g. Paracetamol" required>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-barcode" style="margin-right:4px;"></i>Batch No</label>
+                    <input type="text" name="batch_no" id="batch_no" placeholder="e.g. BATCH-001" required>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-calendar-plus" style="margin-right:4px;"></i>Entry Date</label>
+                    <input type="date" name="entry_date" id="entry_date" required>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-calendar-xmark" style="margin-right:4px;"></i>Expiry Date</label>
+                    <input type="date" name="expiry_date" id="expiry_date" required>
+                </div>
+                <div class="input-group">
+                    <label><i class="fas fa-boxes-stacked" style="margin-right:4px;"></i>Quantity</label>
+                    <input type="number" name="quantity" id="quantity" placeholder="0" min="1" required>
+                </div>
+            </div>
+            <div class="form-actions">
+                <button type="submit" id="submitBtn" class="btn-primary">
+                    <i class="fas fa-floppy-disk" id="submitIcon"></i>
+                    <span id="submitText">Save Medicine</span>
+                </button>
+                <button type="button" class="btn-secondary" onclick="cancelEdit()" id="cancelBtn" style="display:none;">
+                    Cancel
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Table Card -->
+    <div class="table-card">
+        <div class="table-header">
+            <div style="display:flex;align-items:center;gap:8px;">
+                <h3>Medicine Records</h3>
+                <span class="count-badge" id="medCount">{{ medicines|length }}</span>
+            </div>
+            <div class="search-bar">
+                <i class="fas fa-magnifying-glass"></i>
+                <input type="text" id="searchInput" placeholder="Search medicines..." oninput="filterTable()">
+            </div>
+        </div>
+        <div class="table-container">
+            <table id="medTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Medicine</th>
+                        <th>Batch</th>
+                        <th>Entry Date</th>
+                        <th>Expiry</th>
+                        <th>Qty</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="medTableBody">
+                    {% for m in medicines %}
+                    <tr>
+                        <td style="color:var(--text-secondary);font-size:12px;font-weight:600;">{{ loop.index }}</td>
+                        <td><span class="med-name">{{ m.medicine_name }}</span></td>
+                        <td><span class="batch-tag">{{ m.batch_no }}</span></td>
+                        <td>{{ m.entry_date if m.entry_date else '—' }}</td>
+                        <td style="font-weight:600;">{{ m.expiry_date }}</td>
+                        <td>
+                            <span class="qty-pill {% if m.quantity <= 5 %}low{% else %}ok{% endif %}">
+                                {% if m.quantity <= 5 %}<i class="fas fa-triangle-exclamation"></i>{% endif %}
+                                {{ m.quantity }}
+                            </span>
+                        </td>
+                        <td>
+                            <div class="action-btns">
+                                <button class="btn-edit" onclick="editMedicine('{{ m.id }}','{{ m.medicine_name }}','{{ m.batch_no }}','{{ m.entry_date }}','{{ m.expiry_date }}','{{ m.quantity }}')">
+                                    <i class="fas fa-pen"></i> Edit
+                                </button>
+                                <form action="/delete-medicine/{{ m.id }}" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn-del" onclick="return confirmDelete(this)">
+                                        <i class="fas fa-trash"></i> Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr class="empty-row">
+                        <td colspan="7">
+                            <div class="empty-icon">💊</div>
+                            <p>No medicines added yet. Start by adding your first medicine above.</p>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast">
+    <i class="fas fa-check-circle"></i>
+    <span id="toastMsg">Medicine saved successfully!</span>
+</div>
+
+<script>
+    // Set today's date as default
+    document.getElementById('entry_date').valueAsDate = new Date();
+
+    function editMedicine(id, name, batch, entry, expiry, qty) {
+        document.getElementById('med_id').value = id;
+        document.getElementById('medicine_name').value = name;
+        document.getElementById('batch_no').value = batch;
+        document.getElementById('entry_date').value = entry;
+        document.getElementById('expiry_date').value = expiry;
+        document.getElementById('quantity').value = qty;
+
+        document.getElementById('submitText').innerText = 'Update Medicine';
+        document.getElementById('submitIcon').className = 'fas fa-rotate';
+        document.getElementById('medForm').action = '/update-medicine';
+        document.getElementById('formTitle').innerText = 'Edit Medicine';
+        document.getElementById('editBanner').classList.add('show');
+        document.getElementById('cancelBtn').style.display = 'block';
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+        document.getElementById('medForm').reset();
+        document.getElementById('med_id').value = '';
+        document.getElementById('submitText').innerText = 'Save Medicine';
+        document.getElementById('submitIcon').className = 'fas fa-floppy-disk';
+        document.getElementById('medForm').action = '/add';
+        document.getElementById('formTitle').innerText = 'Add New Medicine';
+        document.getElementById('editBanner').classList.remove('show');
+        document.getElementById('cancelBtn').style.display = 'none';
+        document.getElementById('entry_date').valueAsDate = new Date();
+    }
+
+    function confirmDelete(btn) {
+        if (!confirm('Are you sure you want to delete this medicine?')) return false;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        btn.disabled = true;
+        return true;
+    }
+
+    function filterTable() {
+        const q = document.getElementById('searchInput').value.toLowerCase();
+        const rows = document.querySelectorAll('#medTableBody tr');
+        let visible = 0;
+        rows.forEach(row => {
+            if (row.classList.contains('empty-row')) return;
+            const text = row.innerText.toLowerCase();
+            const match = text.includes(q);
+            row.style.display = match ? '' : 'none';
+            if (match) visible++;
+        });
+        document.getElementById('medCount').innerText = visible;
+    }
+
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+
+    // Show toast if redirected after save
+    const urlParams = new URLSearchParams(window.location.search);
+    if (document.referrer.includes('/add') || document.referrer.includes('/update-medicine')) {
+        showToast('Medicine saved successfully!');
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        document.getElementById('toastMsg').innerText = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3500);
+    }
+</script>
+
+</body>
+</html>

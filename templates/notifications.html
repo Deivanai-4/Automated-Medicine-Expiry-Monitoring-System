@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediTrack | Notifications</title>
+    <meta name="description" content="View stock alerts and expiry notifications in MediTrack.">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --primary-light: rgba(99,102,241,0.12);
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --nav: #0a0a2e;
+            --text-primary: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255,255,255,0.1);
+            --shadow: 0 8px 32px rgba(0,0,0,0.3);
+            --radius: 18px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #0a0a2e;
+            min-height: 100vh;
+            color: var(--text-primary);
+        }
+
+        .bg-gradient {
+            position: fixed; inset: 0; z-index: 0;
+            background: radial-gradient(ellipse at 20% 30%, rgba(99,102,241,0.25) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 70%, rgba(239,68,68,0.15) 0%, transparent 60%),
+                        linear-gradient(180deg, #0a0a2e 0%, #0d1124 100%);
+        }
+
+        /* NAV */
+        .nav {
+            background: rgba(10,10,46,0.95); backdrop-filter: blur(20px);
+            padding: 0 5%; height: 68px;
+            display: flex; align-items: center; justify-content: space-between;
+            position: sticky; top: 0; z-index: 1000;
+            border-bottom: 1px solid var(--border);
+        }
+        .logo-img { height: 44px; }
+        .nav-links { display: flex; align-items: center; gap: 4px; }
+        .nav a {
+            text-decoration: none; padding: 8px 14px; border-radius: 10px;
+            font-weight: 500; font-size: 13.5px; color: #94a3b8;
+            transition: all 0.25s; display: flex; align-items: center; gap: 6px;
+        }
+        .nav a i { font-size: 12px; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .nav a.active { color: #a5b4fc; background: rgba(99,102,241,0.15); }
+        .notif-link { position: relative; font-size: 17px; }
+        .badge {
+            background: var(--danger); color: white; border-radius: 50%;
+            padding: 2px 6px; font-size: 9px; font-weight: 700;
+            position: absolute; top: -2px; right: -2px;
+            border: 2px solid var(--nav); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.2)} }
+        .logout-btn { color: #f87171 !important; }
+        .menu-toggle { display: none; font-size: 22px; cursor: pointer; color: white; background: none; border: none; }
+
+        /* PAGE */
+        .page-wrapper {
+            position: relative; z-index: 1;
+            max-width: 860px; margin: 0 auto;
+            padding: 40px 24px 60px;
+        }
+
+        /* Header Section */
+        .notif-header {
+            text-align: center; margin-bottom: 36px;
+        }
+        .notif-icon-wrap {
+            width: 72px; height: 72px; margin: 0 auto 16px;
+            background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3);
+            border-radius: 22px; display: flex; align-items: center;
+            justify-content: center; font-size: 30px;
+            animation: float 3s ease-in-out infinite;
+        }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+        .notif-header h1 { font-size: 28px; font-weight: 800; margin-bottom: 8px; }
+        .notif-header p { color: var(--text-muted); font-size: 14px; }
+
+        /* Summary Tabs */
+        .notif-tabs {
+            display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .notif-tab {
+            display: flex; align-items: center; gap: 8px;
+            padding: 8px 16px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.1);
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            transition: all 0.25s; background: rgba(255,255,255,0.04);
+            color: var(--text-muted);
+        }
+        .notif-tab:hover { background: rgba(255,255,255,0.08); color: white; }
+        .notif-tab.active { color: white; }
+        .notif-tab.t-all.active { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.4); }
+        .notif-tab.t-expired.active { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.4); }
+        .notif-tab.t-low.active { background: rgba(245,158,11,0.2); border-color: rgba(245,158,11,0.4); }
+        .count-chip {
+            padding: 2px 8px; border-radius: 20px;
+            font-size: 11px; font-weight: 700;
+        }
+        .t-all .count-chip { background: rgba(99,102,241,0.25); color: #a5b4fc; }
+        .t-expired .count-chip { background: rgba(239,68,68,0.25); color: #fca5a5; }
+        .t-low .count-chip { background: rgba(245,158,11,0.25); color: #fcd34d; }
+
+        /* Dismiss All */
+        .dismiss-all-wrap {
+            display: flex; justify-content: flex-end; margin-bottom: 16px;
+        }
+        .btn-dismiss-all {
+            background: rgba(255,255,255,0.06); color: var(--text-muted);
+            border: 1px solid var(--border); padding: 8px 16px;
+            border-radius: 10px; cursor: pointer; font-size: 12.5px; font-weight: 600;
+            font-family: 'Inter',sans-serif; transition: all 0.2s;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .btn-dismiss-all:hover { background: rgba(239,68,68,0.15); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+
+        /* Notification Items */
+        .notif-list { display: flex; flex-direction: column; gap: 12px; }
+
+        .notif-item {
+            display: flex; align-items: center; gap: 16px;
+            padding: 18px 20px; border-radius: var(--radius);
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            transition: all 0.3s ease; cursor: default;
+            animation: slideIn 0.3s ease forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .notif-item:hover {
+            background: rgba(255,255,255,0.07);
+            transform: translateX(4px);
+            border-color: rgba(255,255,255,0.14);
+        }
+        .notif-item.type-expired { border-left: 4px solid var(--danger); }
+        .notif-item.type-low { border-left: 4px solid var(--warning); }
+
+        .notif-icon {
+            width: 48px; height: 48px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; flex-shrink: 0;
+        }
+        .type-expired .notif-icon { background: rgba(239,68,68,0.15); color: var(--danger); }
+        .type-low .notif-icon { background: rgba(245,158,11,0.15); color: var(--warning); }
+
+        .notif-body { flex: 1; }
+        .notif-body .notif-type {
+            font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.8px; margin-bottom: 4px;
+        }
+        .type-expired .notif-type { color: var(--danger); }
+        .type-low .notif-type { color: var(--warning); }
+        .notif-body .notif-text {
+            font-size: 14.5px; font-weight: 500; color: #e2e8f0;
+        }
+        .notif-body .notif-time {
+            font-size: 12px; color: var(--text-muted); margin-top: 4px;
+        }
+
+        .notif-dismiss {
+            width: 36px; height: 36px; border-radius: 10px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+            cursor: pointer; color: var(--text-muted); font-size: 14px;
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.2s; flex-shrink: 0;
+        }
+        .notif-dismiss:hover { background: rgba(239,68,68,0.2); color: var(--danger); border-color: rgba(239,68,68,0.3); }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center; padding: 64px 32px;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+            border-radius: var(--radius);
+        }
+        .empty-icon { font-size: 56px; margin-bottom: 16px; color: var(--success); opacity: 0.7; }
+        .empty-state h3 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+        .empty-state p { color: var(--text-muted); font-size: 14px; }
+
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-links {
+                position: absolute; top: 68px; left: 0; width: 100%;
+                background: rgba(10,10,46,0.98); flex-direction: column;
+                padding: 12px 0; display: none;
+                border-bottom: 1px solid var(--border);
+            }
+            .nav-links.active { display: flex; }
+            .nav a { width: 90%; margin: 2px auto; padding: 11px 16px; }
+            .page-wrapper { padding: 24px 16px 48px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-gradient"></div>
+
+<nav class="nav">
+    <a href="/dashboard" style="background:none;padding:0;">
+        <img src="{{ url_for('static', filename='logo.png') }}" class="logo-img" alt="MediTrack">
+    </a>
+    <div class="nav-links" id="navLinks">
+        <a href="/dashboard"><i class="fas fa-home"></i> Home</a>
+        <a href="/add"><i class="fas fa-plus-circle"></i> Add Medicine</a>
+        <a href="/all_medicines"><i class="fas fa-pills"></i> All Medicines</a>
+        <a href="/sales"><i class="fas fa-chart-bar"></i> Sales</a>
+        <a href="/expired"><i class="fas fa-calendar-xmark"></i> Expired</a>
+        <a href="/prediction"><i class="fas fa-brain"></i> Prediction</a>
+        <a href="/notifications" class="notif-link active">
+            <i class="fas fa-bell"></i>
+            {% if notifications|length > 0 %}<span class="badge">{{ notifications|length }}</span>{% endif %}
+        </a>
+        <a href="/logout" class="logout-btn"><i class="fas fa-right-from-bracket"></i> Logout</a>
+    </div>
+    <button class="menu-toggle" onclick="toggleMenu()"><i class="fas fa-bars"></i></button>
+</nav>
+
+<div class="page-wrapper">
+
+    <div class="notif-header">
+        <div class="notif-icon-wrap">🔔</div>
+        <h1>System Notifications</h1>
+        <p>Real-time alerts for your medicine inventory</p>
+    </div>
+
+    {% if notifications %}
+    <!-- Tabs -->
+    {% set expired_notifs = notifications | select("search", "(?i)expir") | list %}
+    {% set low_notifs = notifications | select("search", "(?i)low") | list %}
+    <div class="notif-tabs">
+        <div class="notif-tab t-all active" id="tabAll" onclick="filterNotifs('all')">
+            <i class="fas fa-inbox"></i> All
+            <span class="count-chip">{{ notifications|length }}</span>
+        </div>
+        <div class="notif-tab t-expired" id="tabExpired" onclick="filterNotifs('expired')">
+            <i class="fas fa-calendar-xmark"></i> Expiry Alerts
+            <span class="count-chip">{{ expired_notifs|length }}</span>
+        </div>
+        <div class="notif-tab t-low" id="tabLow" onclick="filterNotifs('low')">
+            <i class="fas fa-boxes-stacked"></i> Low Stock
+            <span class="count-chip">{{ low_notifs|length }}</span>
+        </div>
+    </div>
+
+    <div class="dismiss-all-wrap">
+        <button class="btn-dismiss-all" onclick="dismissAll()">
+            <i class="fas fa-check-double"></i> Dismiss All
+        </button>
+    </div>
+
+    <div class="notif-list" id="notifList">
+        {% for n in notifications %}
+        <div class="notif-item {% if 'expir' in n.lower() or 'expired' in n.lower() or 'urgent' in n.lower() %}type-expired{% else %}type-low{% endif %}"
+             data-type="{% if 'expir' in n.lower() or 'expired' in n.lower() %}expired{% else %}low{% endif %}">
+            <div class="notif-icon">
+                {% if 'expir' in n.lower() or 'expired' in n.lower() %}
+                    <i class="fas fa-calendar-xmark"></i>
+                {% else %}
+                    <i class="fas fa-boxes-stacked"></i>
+                {% endif %}
+            </div>
+            <div class="notif-body">
+                <div class="notif-type">
+                    {% if 'expir' in n.lower() or 'expired' in n.lower() %}
+                        ⚠️ Expiry Alert
+                    {% else %}
+                        📦 Low Stock Alert
+                    {% endif %}
+                </div>
+                <div class="notif-text">{{ n }}</div>
+                <div class="notif-time"><i class="fas fa-clock" style="font-size:10px;"></i> Just now</div>
+            </div>
+            <button class="notif-dismiss" onclick="dismissOne(this)" title="Dismiss">
+                <i class="fas fa-xmark"></i>
+            </button>
+        </div>
+        {% endfor %}
+    </div>
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon"><i class="fas fa-circle-check"></i></div>
+        <h3>All Clear!</h3>
+        <p>All medicines are in good condition. No alerts at this time.</p>
+    </div>
+    {% endif %}
+
+</div>
+
+<script>
+    function toggleMenu() {
+        document.getElementById('navLinks').classList.toggle('active');
+    }
+
+    function filterNotifs(type) {
+        const items = document.querySelectorAll('.notif-item');
+        items.forEach(item => {
+            if (type === 'all') {
+                item.style.display = '';
+            } else {
+                item.style.display = item.dataset.type === type ? '' : 'none';
+            }
+        });
+        document.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+        const tabMap = { all: 'tabAll', expired: 'tabExpired', low: 'tabLow' };
+        document.getElementById(tabMap[type]).classList.add('active');
+    }
+
+    function dismissOne(btn) {
+        const item = btn.closest('.notif-item');
+        item.style.transition = 'all 0.35s cubic-bezier(0.4,0,0.2,1)';
+        item.style.opacity = '0';
+        item.style.transform = 'translateX(60px) scale(0.95)';
+        setTimeout(() => {
+            item.remove();
+            checkEmpty();
+        }, 350);
+    }
+
+    function dismissAll() {
+        const items = document.querySelectorAll('.notif-item');
+        items.forEach((item, i) => {
+            setTimeout(() => {
+                item.style.transition = 'all 0.3s ease';
+                item.style.opacity = '0';
+                item.style.transform = 'translateX(60px)';
+                setTimeout(() => item.remove(), 300);
+            }, i * 60);
+        });
+        setTimeout(checkEmpty, items.length * 60 + 400);
+    }
+
+    function checkEmpty() {
+        const remaining = document.querySelectorAll('.notif-item');
+        if (remaining.length === 0) {
+            document.getElementById('notifList').innerHTML = `
+                <div class="empty-state" style="animation: slideIn 0.4s ease;">
+                    <div class="empty-icon"><i class="fas fa-circle-check"></i></div>
+                    <h3>All Clear!</h3>
+                    <p>All notifications have been dismissed.</p>
+                </div>
+            `;
+        }
+    }
+</script>
+</body>
+</html>
